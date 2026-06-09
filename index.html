@@ -1,0 +1,253 @@
+<!-- AWP_In_Variable Name='"DB_SystemData".i_Mode_Auto' -->
+<!-- AWP_In_Variable Name='"m_tank_ManualSetpoint"' -->
+<!-- AWP_In_Variable Name='"DB_SystemData".Web_AlarmReset' -->
+<!-- AWP_In_Variable Name='"I_Btn_AlarmReset"' -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLC Industrial Tank SCADA - Connected Build</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #0ea5e9;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #334155;
+            --tank-fluid: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 2rem; }
+        .container { max-width: 1000px; margin: 0 auto; }
+
+        .demo-banner {
+            background: linear-gradient(90deg, #1e1b4b 0%, #2e1042 100%);
+            border: 1px solid #4c1d95;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        .demo-banner h3 { color: #d8b4fe; font-size: 1rem; margin-bottom: 0.25rem; }
+        .demo-banner p { color: #c084fc; font-size: 0.85rem; line-height: 1.4; }
+
+        header { border-bottom: 2px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+        .header-flex { display: table; width: 100%; }
+        .header-left { display: table-cell; vertical-align: middle; }
+        .header-right { display: table-cell; text-align: right; vertical-align: middle; }
+
+        h1 { font-size: 1.6rem; font-weight: 600; color: var(--text-main); }
+        .subtitle { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        
+        .dashboard-table { display: table; width: 100%; border-collapse: separate; border-spacing: 2rem 0; margin: 0 -2rem; }
+        .col-left, .col-right { display: table-cell; width: 50%; vertical-align: top; }
+
+        .card { 
+            background-color: var(--card-bg); 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 2rem; 
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-title { 
+            font-size: 0.85rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.08em; 
+            color: var(--text-muted); 
+            font-weight: 700; 
+            margin-bottom: 1.5rem;
+            border-left: 3px solid var(--primary);
+            padding-left: 8px;
+        }
+        
+        .tank-container { text-align: center; padding: 1rem 0; }
+        .tank-wrapper { position: relative; width: 160px; height: 280px; margin: 0 auto 1.5rem auto; }
+        .tank-body { 
+            width: 100%; height: 100%; border: 5px solid #475569; border-radius: 0 0 24px 24px; 
+            position: relative; background: #020617; overflow: hidden; 
+        }
+        .tank-liquid { width: 100%; background: var(--tank-fluid); position: absolute; bottom: 0; left: 0; height: 0%; transition: height 0.4s ease-out; }
+        
+        .tank-scale { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+        .scale-line { position: absolute; left: 0; width: 15px; height: 1px; background-color: rgba(148, 163, 184, 0.3); }
+        .scale-line.major { width: 25px; background-color: rgba(148, 163, 184, 0.6); }
+        .scale-label { position: absolute; left: 30px; font-size: 0.7rem; color: var(--text-muted); transform: translateY(-50%); }
+        .tank-mass-display { font-size: 2.5rem; font-weight: 700; color: #e2e8f0; margin-top: 0.5rem; }
+
+        .pilot-lamp-deck { display: table; width: 100%; background-color: #0b0f19; border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 0; }
+        .pilot-lamp-cell { display: table-cell; width: 50%; text-align: center; vertical-align: middle; }
+        
+        .pilot-light { 
+            width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #334155 0%, #1e293b 70%);
+            border: 3px solid #475569; margin: 0 auto 0.5rem auto; transition: all 0.25s ease;
+        }
+        .pilot-light.active-high {
+            background: radial-gradient(circle at 35% 35%, #ff8787 0%, #dc2626 60%, #991b1b 100%);
+            border-color: #f87171;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.75);
+        }
+        .pilot-light.active-low {
+            background: radial-gradient(circle at 35% 35%, #fde047 0%, #d97706 60%, #92400e 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 18px rgba(217, 119, 6, 0.75);
+        }
+        .pilot-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+
+        .analog-input-wrapper { display: table; width: 100%; }
+        .input-cell-main { display: table-cell; width: 70%; }
+        .input-cell-btn { display: table-cell; width: 30%; padding-left: 0.5rem; }
+
+        .form-control-input {
+            width: 100%; padding: 0.9rem; background-color: #0b0f19; border: 1px solid var(--border);
+            border-radius: 10px; color: #fff; font-size: 1.1rem; text-align: center; outline: none;
+        }
+        
+        .status-table { display: table; width: 100%; border-collapse: separate; border-spacing: 1rem 0; margin: 0 -1rem; }
+        .status-cell { display: table-cell; width: 50%; }
+
+        .badge { 
+            padding: 0.85rem; border-radius: 10px; text-align: center; font-weight: 700; font-size: 0.85rem; 
+            background-color: #0b0f19; border: 1px solid var(--border); color: #475569; text-transform: uppercase;
+        }
+        .badge.active-green { background-color: rgba(16, 185, 129, 0.12); border-color: var(--success); color: #34d399; }
+        .badge.active-red { background-color: rgba(239, 68, 68, 0.12); border-color: var(--danger); color: #f87171; }
+        
+        .control-section { margin-bottom: 1.75rem; }
+        .btn-grid { display: table; width: 100%; border-collapse: separate; border-spacing: 1rem 0; margin: 0 -1rem; }
+        .btn-cell { display: table-cell; width: 50%; }
+
+        .btn { 
+            display: block; width: 100%; padding: 0.95rem 1rem; border: 1px solid var(--border); 
+            border-radius: 10px; font-weight: 600; cursor: pointer; text-align: center; color: #fff; outline: none;
+        }
+        .btn-primary { background-color: #0284c7; border-color: #0ea5e9; }
+        .btn-secondary { background-color: #1e293b; border-color: #475569; }
+        .btn-danger { background-color: #b91c1c; border-color: #ef4444; }
+
+        .live-tag-table { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: 0.8rem; }
+        .live-tag-table td { padding: 0.4rem 0; border-bottom: 1px solid #334155; }
+        .live-tag-table td.tag-val { text-align: right; font-family: monospace; color: var(--primary); font-weight: bold; }
+        .live-tag-name { color: var(--text-muted); }
+        .login-link { color: var(--primary); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="demo-banner" id="bannerMessage">
+        <h3>⚡ Real-Time Hardware PLC Interface Connected</h3>
+        <p>Polling live telemetry data from Siemens S7-1500 memory registers. If you encounter authorization rejections, ensure you have authenticated your session: <a href="/index.htm" target="_blank" class="login-link">Open PLC Standard Portal Login</a></p>
+    </div>
+
+    <header>
+        <div class="header-flex">
+            <div class="header-left">
+                <h1>PROCESS MONITORING & CONTROL</h1>
+                <div class="subtitle">Siemens SIMATIC S7-1200 / S7-1500 Integrated SCADA Platform</div>
+            </div>
+            <div class="header-right">
+                <span id="modeAuto" class="badge" style="margin-right:0.5rem; display:inline-block;">AUTO</span>
+                <span id="modeManual" class="badge" style="display:inline-block;">MANUAL</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard-table">
+        <div class="col-left">
+            <div class="card">
+                <div class="card-title">Live Process Visualization</div>
+                <div class="tank-container">
+                    <div class="tank-wrapper">
+                        <div class="tank-scale">
+                            <div class="scale-line major" style="top: 5%;"></div><div class="scale-label" style="top: 5%;">100L</div>
+                            <div class="scale-line" style="top: 42.5%;"></div><div class="scale-label" style="top: 42.5%;">60L</div>
+                            <div class="scale-line major" style="top: 80%;"></div><div class="scale-label" style="top: 80%;">20L</div>
+                        </div>
+                        <div class="tank-body">
+                            <div id="liquidLevel" class="tank-liquid"></div>
+                        </div>
+                    </div>
+                    <div id="numericLevel" class="tank-mass-display">0.00 L</div>
+                </div>
+                
+                <div class="status-table">
+                    <div class="status-cell"><div id="badgeHigh" class="badge">SCL HIGH TRIPPED</div></div>
+                    <div class="status-cell"><div id="badgeLow" class="badge">SCL LOW TRIPPED</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Physical Control Panel Indicators</div>
+                <div class="pilot-lamp-deck">
+                    <div class="pilot-lamp-cell">
+                        <div id="lightHighAlarm" class="pilot-light"></div>
+                        <div class="pilot-label">Lamp_HighAlarm</div>
+                    </div>
+                    <div class="pilot-lamp-cell">
+                        <div id="lightLowAlarm" class="pilot-light"></div>
+                        <div class="pilot-label">Lamp_LowAlarm</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-right">
+            <div class="card">
+                <div class="control-section">
+                    <div class="card-title">System Operating Mode</div>
+                    <div class="btn-grid">
+                        <div class="btn-cell"><button type="button" class="btn btn-primary" onclick="triggerModeChange(1)">Set Auto Mode</button></div>
+                        <div class="btn-cell"><button type="button" class="btn btn-secondary" onclick="triggerModeChange(0)">Set Manual Mode</button></div>
+                    </div>
+                </div>
+
+                <div class="control-section" id="manualControlsGroup">
+                    <div class="card-title">Manual Register Overrides</div>
+                    <form id="frmManualInput" onsubmit="sendManualValue(); return false;">
+                        <div class="analog-input-wrapper">
+                            <div class="input-cell-main">
+                                <input type="number" id="txtManualInput" name='"m_tank_ManualSetpoint"' min="0" max="100" step="0.1" value="50.0" class="form-control-input">
+                            </div>
+                            <div class="input-cell-btn">
+                                <button type="submit" class="btn btn-primary" style="padding: 0.9rem 0;">Write</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="control-section">
+                    <div class="card-title">Alarm Management Frame</div>
+                    <button type="button" class="btn btn-danger" 
+                            onmousedown="setResetBit(1)" 
+                            onmouseup="setResetBit(0)"
+                            onmouseleave="setResetBit(0)"
+                            ontouchstart="setResetBit(1)"
+                            ontouchend="setResetBit(0)">Web_AlarmReset</button>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 1.2rem;">
+                <div class="card-title" style="margin-bottom: 0.5rem; font-size: 0.75rem;">Live PLC Register Monitoring</div>
+                <table class="live-tag-table">
+                    <tr><td class="live-tag-name">"m_Tank_currentLevel"</td><td id="regLevel" class="tag-val">0.00</td></tr>
+                    <tr><td class="live-tag-name">"m_tank_ManualSetpoint"</td><td id="regManualVal" class="tag-val">0.0</td></tr>
+                    <tr><td class="live-tag-name">Tank Status</td><td id="regStatus" class="tag-val">IDLE</td></tr>
+                    <tr><td class="live-tag-name">Active Operating Profile</td><td id="regMode" class="tag-val">UNKNOWN</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logic lives in a separate static file, served as-is by the web server.
+     AWP processing applies only to this .html page; app.js needs none. -->
+<script src="app.js"></script>
+</body>
+</html>
