@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web SCADA Demo — Siemens S7-1500 | Salaheddine Jaouahr</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surf: #111827;
+      --surf2: #1a2436;
+      --border: #1f2f47;
+      --border2: #2a3f5e;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --dim: #334155;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --mono: 'Courier New', monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      min-height: 100vh
+    }
+
+    .demo-bar {
+      background: linear-gradient(90deg, #1e1b4b, #312e81);
+      border-bottom: 1px solid #4338ca;
+      padding: .55rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      flex-wrap: wrap
+    }
+
+    .pill {
+      background: #4338ca;
+      color: #c7d2fe;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 20px;
+      flex-shrink: 0
+    }
+
+    .demo-bar p {
+      color: #a5b4fc;
+      font-size: 12px;
+      flex: 1
+    }
+
+    .demo-bar a {
+      color: #818cf8;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500
+    }
+
+    .demo-bar a:hover {
+      color: #c7d2fe
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.1rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap
+    }
+
+    .brand h1 {
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-top: 2px
+    }
+
+    .hright {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap
+    }
+
+    .conn {
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: blink 2s infinite
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .35
+      }
+    }
+
+    .conn-label {
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .badge {
+      padding: .38rem .8rem;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      background: var(--surf2);
+      border: 1px solid var(--border2);
+      color: var(--dim);
+      transition: all .2s
+    }
+
+    .badge.on-green {
+      background: rgba(16, 185, 129, .13);
+      border-color: var(--green);
+      color: #34d399
+    }
+
+    .badge.on-red {
+      background: rgba(239, 68, 68, .13);
+      border-color: var(--red);
+      color: #f87171;
+      animation: pulse-r 1.4s infinite
+    }
+
+    .badge.on-amber {
+      background: rgba(245, 158, 11, .11);
+      border-color: var(--amber);
+      color: #fbbf24;
+      animation: pulse-r 1.4s infinite
+    }
+
+    @keyframes pulse-r {
+
+      0%,
+      100% {
+        box-shadow: none
+      }
+
+      50% {
+        box-shadow: 0 0 8px rgba(239, 68, 68, .4)
+      }
+    }
+
+    .main {
+      padding: 1.25rem 1.75rem;
+      max-width: 1060px;
+      margin: 0 auto
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem
+    }
+
+    .card {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1.2rem
+    }
+
+    .card-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-left: 2px solid var(--blue);
+      padding-left: 8px;
+      margin-bottom: 1rem
+    }
+
+    .tank-wrap {
+      text-align: center
+    }
+
+    .tank-outer {
+      position: relative;
+      width: 130px;
+      height: 250px;
+      margin: 0 auto 1rem
+    }
+
+    .tank-body {
+      width: 100%;
+      height: 100%;
+      border: 4px solid #334155;
+      border-radius: 0 0 18px 18px;
+      background: #020617;
+      overflow: hidden;
+      position: relative
+    }
+
+    .tank-liquid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(180deg, #7dd3fc 0%, #0369a1 100%);
+      transition: height .5s ease-out;
+      height: 35%
+    }
+
+    .tank-liquid::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: rgba(255, 255, 255, .22);
+      border-radius: 2px
+    }
+
+    .limit-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 3;
+      pointer-events: none
+    }
+
+    .limit-high {
+      background: rgba(239, 68, 68, .7);
+      bottom: 95%
+    }
+
+    .limit-low {
+      background: rgba(245, 158, 11, .7);
+      bottom: 15%
+    }
+
+    .tank-scale {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2
+    }
+
+    .sm {
+      position: absolute;
+      left: 0;
+      height: 1px;
+      background: rgba(148, 163, 184, .25)
+    }
+
+    .sm.maj {
+      width: 20px;
+      background: rgba(148, 163, 184, .5)
+    }
+
+    .sm.min {
+      width: 10px
+    }
+
+    .sl {
+      position: absolute;
+      left: 24px;
+      font-size: 9px;
+      color: var(--muted);
+      transform: translateY(-50%);
+      font-family: var(--mono)
+    }
+
+    .sl.danger {
+      color: #ef4444
+    }
+
+    .sl.warn {
+      color: #f59e0b
+    }
+
+    .level-num {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e2e8f0
+    }
+
+    .level-unit {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-left: 3px
+    }
+
+    .flow-row {
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: .4rem
+    }
+
+    .flow-row.filling {
+      color: var(--blue)
+    }
+
+    .flow-row.emptying {
+      color: var(--amber)
+    }
+
+    .flow-row.edrain {
+      color: var(--red)
+    }
+
+    .flow-row.efill {
+      color: var(--green)
+    }
+
+    .flow-arrow {
+      animation: bounce .65s infinite alternate;
+      display: inline-block
+    }
+
+    @keyframes bounce {
+      from {
+        transform: translateY(-2px)
+      }
+
+      to {
+        transform: translateY(2px)
+      }
+    }
+
+    .alarm-row {
+      display: flex;
+      gap: .6rem;
+      margin-top: 1rem
+    }
+
+    .alarm-row .badge {
+      flex: 1;
+      text-align: center
+    }
+
+    /* lamp section */
+    .lamps-section {
+      margin-top: 1.1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border)
+    }
+
+    .lamps-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-left: 2px solid var(--amber);
+      padding-left: 8px;
+      margin-bottom: .85rem
+    }
+
+    .lamps-row {
+      display: flex;
+      gap: 2rem;
+      justify-content: center
+    }
+
+    .lamp-unit {
+      text-align: center
+    }
+
+    /* small dot = instant alarm */
+    .adot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--dim);
+      border: 2px solid var(--border2);
+      margin: 0 auto .2rem;
+      transition: all .2s
+    }
+
+    .adot.on-red {
+      background: var(--red);
+      border-color: #f87171;
+      box-shadow: 0 0 7px rgba(239, 68, 68, .8)
+    }
+
+    .adot.on-amber {
+      background: var(--amber);
+      border-color: #fbbf24;
+      box-shadow: 0 0 7px rgba(245, 158, 11, .8)
+    }
+
+    .adot-label {
+      font-size: 9px;
+      color: var(--dim);
+      font-family: var(--mono)
+    }
+
+    /* big pilot = latch lamp */
+    .pilot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #334155, #1e293b);
+      border: 3px solid #475569;
+      margin: .4rem auto .3rem;
+      transition: all .3s
+    }
+
+    .pilot.red {
+      background: radial-gradient(circle at 35% 35%, #ff8787, #dc2626 60%, #991b1b);
+      border-color: #f87171;
+      box-shadow: 0 0 18px rgba(239, 68, 68, .85)
+    }
+
+    .pilot.amber {
+      background: radial-gradient(circle at 35% 35%, #fde047, #d97706 60%, #92400e);
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(217, 119, 6, .85)
+    }
+
+    .lamp-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-family: var(--mono)
+    }
+
+    .lamp-sub {
+      font-size: 9px;
+      color: var(--dim);
+      font-family: var(--mono);
+      margin-top: 2px
+    }
+
+    .ctrl {
+      margin-bottom: 1.1rem
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .55rem
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: .72rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border2);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surf2);
+      transition: all .15s;
+      font-family: inherit;
+      outline: none
+    }
+
+    .btn:hover {
+      filter: brightness(1.18)
+    }
+
+    .btn:active {
+      transform: scale(.97)
+    }
+
+    .btn-blue {
+      background: #0284c7;
+      border-color: var(--blue)
+    }
+
+    .btn-gray {
+      background: var(--surf2);
+      border-color: var(--border2)
+    }
+
+    .btn-red {
+      background: #7f1d1d;
+      border-color: var(--red)
+    }
+
+    .btn-red:active {
+      background: #991b1b
+    }
+
+    .sp-row {
+      display: flex;
+      gap: .5rem;
+      align-items: center
+    }
+
+    .sp-input {
+      flex: 1;
+      padding: .65rem .85rem;
+      background: #020617;
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      text-align: center;
+      outline: none;
+      font-family: var(--mono);
+      transition: border-color .15s
+    }
+
+    .sp-input:focus {
+      border-color: var(--blue)
+    }
+
+    .sp-unit {
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: .4rem;
+      line-height: 1.5
+    }
+
+    .manual-group {
+      transition: opacity .3s
+    }
+
+    .manual-group.locked {
+      opacity: .25;
+      pointer-events: none
+    }
+
+    .reg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px
+    }
+
+    .reg-table tr {
+      border-bottom: 1px solid var(--border)
+    }
+
+    .reg-table tr:last-child {
+      border: none
+    }
+
+    .reg-table td {
+      padding: .42rem .15rem
+    }
+
+    .rn {
+      color: var(--muted)
+    }
+
+    .rv {
+      text-align: right;
+      color: var(--blue);
+      font-weight: 600
+    }
+
+    .rv.true-red {
+      color: #f87171
+    }
+
+    .rv.true-amber {
+      color: #fbbf24
+    }
+
+    .log-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .75rem;
+      height: 130px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #334155
+    }
+
+    .log-entry {
+      margin-top: 4px
+    }
+
+    .log-w {
+      color: var(--blue)
+    }
+
+    .log-r {
+      color: var(--green)
+    }
+
+    .log-a {
+      color: var(--red)
+    }
+
+    .log-s {
+      color: var(--amber)
+    }
+
+    .code-panel {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 1.2rem
+    }
+
+    .code-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .ctab {
+      padding: .45rem .9rem;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: var(--mono);
+      color: var(--muted);
+      border: none;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      transition: all .15s
+    }
+
+    .ctab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue)
+    }
+
+    .code-body {
+      padding: .9rem 1rem;
+      overflow-x: auto
+    }
+
+    pre {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.8;
+      color: #94a3b8;
+      margin: 0;
+      white-space: pre
+    }
+
+    .kw {
+      color: #818cf8
+    }
+
+    .fn {
+      color: #38bdf8
+    }
+
+    .st {
+      color: #34d399
+    }
+
+    .cm {
+      color: #475569;
+      font-style: italic
+    }
+
+    .nm {
+      color: #fb923c
+    }
+
+    .about {
+      margin-top: 1.2rem;
+      padding: .9rem 1.2rem;
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #6366f1, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff
+    }
+
+    .bio {
+      flex: 1;
+      min-width: 180px
+    }
+
+    .bio strong {
+      font-size: 14px;
+      color: var(--text)
+    }
+
+    .bio p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .lnks {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap
+    }
+
+    .lnks a {
+      padding: .38rem .8rem;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border2);
+      color: var(--muted);
+      transition: all .15s
+    }
+
+    .lnks a:hover {
+      color: var(--text);
+      border-color: var(--blue)
+    }
+
+    .lnks a.hi {
+      background: rgba(56, 189, 248, .12);
+      border-color: var(--blue);
+      color: var(--blue)
+    }
+
+    @media(max-width:620px) {
+      .main {
+        padding: 1rem
+      }
+
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      .tank-outer {
+        width: 110px;
+        height: 210px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="demo-bar">
+    <span class="pill">Live Demo</span>
+    <p>Simulated PLC — identical behavior to real S7-1500 deployment. No hardware needed.</p>
+    <a href="https://github.com/salaheddine-jaouahr/web-scada-s7-1500" target="_blank">GitHub source →</a>
+  </div>
+
+  <header>
+    <div class="brand">
+      <h1>Process Monitoring &amp; Control</h1>
+      <p>Siemens SIMATIC S7-1500 · Web SCADA/HMI Interface</p>
+    </div>
+    <div class="hright">
+      <div class="conn">
+        <div class="conn-dot"></div><span class="conn-label">PLCSIM Active</span>
+      </div>
+      <span id="modeAuto" class="badge">AUTO</span>
+      <span id="modeManual" class="badge on-green">MANUAL</span>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="grid">
+
+      <!-- LEFT -->
+      <div>
+        <div class="card">
+          <div class="card-title">Live Process Visualization</div>
+          <div class="tank-wrap">
+            <div class="tank-outer">
+              <div class="limit-line limit-high"></div>
+              <div class="limit-line limit-low"></div>
+              <div class="tank-scale">
+                <div class="sm maj" style="top:5%"></div> <span class="sl" style="top:5%">100</span>
+                <div class="sm min" style="top:15%"></div> <span class="sl danger" style="top:15%">95▲</span>
+                <div class="sm maj" style="top:30%"></div> <span class="sl" style="top:30%">70</span>
+                <div class="sm maj" style="top:55%"></div> <span class="sl" style="top:55%">45</span>
+                <div class="sm min" style="top:85%"></div> <span class="sl warn" style="top:85%">15▼</span>
+                <div class="sm maj" style="top:95%"></div> <span class="sl" style="top:95%">5</span>
+              </div>
+              <div class="tank-body">
+                <div id="tankLiquid" class="tank-liquid"></div>
+              </div>
+            </div>
+            <div><span id="levelNum" class="level-num">35.00</span><span class="level-unit">L</span></div>
+            <div id="flowRow" class="flow-row">— IDLE</div>
+          </div>
+
+          <!-- Instant alarm badges -->
+          <div class="alarm-row">
+            <div id="badgeHigh" class="badge">HIGH ALARM</div>
+            <div id="badgeLow" class="badge">LOW ALARM</div>
+          </div>
+
+          <!-- Latch lamps -->
+          <div class="lamps-section">
+            <div class="lamps-title">Latch Indicator Lamps</div>
+            <div class="lamps-row">
+              <div class="lamp-unit">
+                <div id="dotHigh" class="adot"></div>
+                <div class="adot-label">instant</div>
+                <div id="lampHigh" class="pilot"></div>
+                <div class="lamp-label">Lamp_High</div>
+                <div class="lamp-sub">latched</div>
+              </div>
+              <div class="lamp-unit">
+                <div id="dotLow" class="adot"></div>
+                <div class="adot-label">instant</div>
+                <div id="lampLow" class="pilot"></div>
+                <div class="lamp-label">Lamp_Low</div>
+                <div class="lamp-sub">latched</div>
+              </div>
+            </div>
+            <p style="font-size:10px;color:var(--dim);text-align:center;margin-top:.65rem;line-height:1.6">
+              Small dot = instant alarm (follows level) &nbsp;·&nbsp; Big lamp = latched (reset button only)
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Live PLC Register Monitor</div>
+          <table class="reg-table">
+            <tr>
+              <td class="rn">"m_Tank_currentLevel"</td>
+              <td id="rLevel" class="rv">35.00</td>
+            </tr>
+            <tr>
+              <td class="rn">"m_tank_ManualSetpoint"</td>
+              <td id="rSP" class="rv">50.0</td>
+            </tr>
+            <tr>
+              <td class="rn">Tank Status</td>
+              <td id="rStatus" class="rv">IDLE</td>
+            </tr>
+            <tr>
+              <td class="rn">Operating Profile</td>
+              <td id="rMode" class="rv">MANUAL INTERFACE</td>
+            </tr>
+            <tr>
+              <td class="rn">Alarm_High (instant)</td>
+              <td id="rAH" class="rv">FALSE</td>
+            </tr>
+            <tr>
+              <td class="rn">Alarm_Low (instant)</td>
+              <td id="rAL" class="rv">FALSE</td>
+            </tr>
+            <tr>
+              <td class="rn">Lamp_High (latched)</td>
+              <td id="rLH" class="rv">FALSE</td>
+            </tr>
+            <tr>
+              <td class="rn">Lamp_Low (latched)</td>
+              <td id="rLL" class="rv">FALSE</td>
+            </tr>
+            <tr>
+              <td class="rn">Poll cycle</td>
+              <td id="rPoll" class="rv">400ms · tick #0</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div>
+        <div class="card">
+
+          <div class="ctrl">
+            <div class="card-title">System Operating Mode</div>
+            <div class="btn-row">
+              <button class="btn btn-blue" onclick="setMode(1)">Set Auto Mode</button>
+              <button class="btn btn-gray" onclick="setMode(0)">Set Manual Mode</button>
+            </div>
+          </div>
+
+          <div class="ctrl manual-group" id="manualGroup">
+            <div class="card-title">Manual Register Overrides</div>
+            <div class="sp-row">
+              <input type="number" id="spInput" class="sp-input" min="0" max="100" step="0.1" value="50.0">
+              <span class="sp-unit">L</span>
+              <button class="btn btn-blue" style="width:auto;padding:.65rem 1rem"
+                onclick="writeSetpoint()">Write</button>
+            </div>
+            <p class="hint">Range 0 – 100 L · written as REAL to %MD14</p>
+          </div>
+
+          <div class="ctrl">
+            <div class="card-title">Alarm Management — Web_AlarmReset</div>
+            <button class="btn btn-red" onmousedown="resetBit(1)" onmouseup="resetBit(0)" onmouseleave="resetBit(0)"
+              ontouchstart="resetBit(1)" ontouchend="resetBit(0)">
+              ⬤ Hold to Reset Latch Lamps
+            </button>
+            <p class="hint">
+              Momentary: HIGH on press → LOW on release<br>
+              Clears latched lamps only — instant alarms follow the level
+            </p>
+          </div>
+
+          <div class="ctrl">
+            <div class="card-title">AWP Write Intercept Log</div>
+            <div id="writeLog" class="log-box">
+              <div style="color:#334155">// PLC writes intercepted here in demo mode</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="code-panel">
+          <div class="code-tabs">
+            <button class="ctab active" onclick="showTab('write',this)">plcWrite()</button>
+            <button class="ctab" onclick="showTab('poll',this)">scadaDataPoll()</button>
+            <button class="ctab" onclick="showTab('awp',this)">AWP tags</button>
+          </div>
+          <div class="code-body">
+            <pre id="tab-write"><span class="cm">// ❌ Old — silently rejected by S7-1500</span>
+<span class="kw">const</span> body = <span class="kw">new</span> <span class="fn">FormData</span>(form); <span class="cm">// multipart → dropped</span>
+
+<span class="cm">// ✅ Fix — application/x-www-form-urlencoded</span>
+<span class="kw">async function</span> <span class="fn">plcWrite</span>(awpName, value) {
+  <span class="kw">const</span> body = <span class="fn">encodeURIComponent</span>(awpName)
+             + <span class="st">'='</span>
+             + <span class="fn">encodeURIComponent</span>(value);
+  <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">'index.html'</span>, {
+    method: <span class="st">'POST'</span>,
+    headers: { <span class="st">'Content-Type'</span>:
+      <span class="st">'application/x-www-form-urlencoded'</span> },
+    body
+  });
+}</pre>
+            <pre id="tab-poll" style="display:none"><span class="kw">const</span> POLL_MS = <span class="nm">400</span>;
+<span class="kw">async function</span> <span class="fn">scadaDataPoll</span>() {
+  <span class="kw">const</span> res  = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">'values.html'</span>);
+  <span class="kw">const</span> data = <span class="kw">await</span> res.<span class="fn">json</span>();
+  <span class="fn">updateDashboardUI</span>(data);
+}
+<span class="fn">setInterval</span>(scadaDataPoll, POLL_MS);
+window.onload = scadaDataPoll;</pre>
+            <pre id="tab-awp" style="display:none"><span class="cm">&lt;!-- AWP_In_Variable Name='"DB_SystemData".i_Mode_Auto' --&gt;</span>
+<span class="cm">&lt;!-- AWP_In_Variable Name='"m_tank_ManualSetpoint"' --&gt;</span>
+<span class="cm">&lt;!-- AWP_In_Variable Name='"DB_SystemData".Web_AlarmReset' --&gt;</span>
+
+<span class="kw">const</span> TAG = {
+  mode:     <span class="st">'"DB_SystemData".i_Mode_Auto'</span>,
+  setpoint: <span class="st">'"m_tank_ManualSetpoint"'</span>,
+  reset:    <span class="st">'"DB_SystemData".Web_AlarmReset'</span>
+};</pre>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+
+    <div class="about">
+      <div class="avatar">SJ</div>
+      <div class="bio">
+        <strong>Salaheddine Jaouahr</strong>
+        <p>Mechatronics student · Uludağ University, Bursa 🇹🇷 · PLC · SCADA · HMI · ABB Robotics</p>
+      </div>
+      <div class="lnks">
+        <a href="https://www.linkedin.com/in/salaheddine-jaouhar-5353a0204/?skipRedirect=true" target="_blank" class="hi">LinkedIn</a>
+        <a href="https://github.com/salaheddine-jaouahr/web-scada-s7-1500" target="_blank">GitHub Repo</a>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <script>
+    /* ═══════════════════════════════════════
+       EXACT ALARM LOGIC per your specification
+    
+       INSTANT alarms:
+       - HIGH: level >= 95 → ON, level < 95 → OFF automatically
+       - LOW:  level <= 15 → ON, level > 15 → OFF automatically
+    
+       LATCH lamps:
+       - SET on alarm RISING EDGE (off→on transition)
+       - CLEAR only when reset button is held
+    
+       MAX behavior (level >= 95):
+       - Auto-drain down to 75, then stop. Wait for next 95 hit.
+    
+       MIN behavior (level <= 15):
+       - Auto-fill up to 35, then stop. Wait for next 15 hit.
+    
+       AUTO mode cycle:
+       - Fill from 20 → 90, then drain 90 → 20, repeat
+       - Fill rate: 2 L/tick, Drain rate: 1.5 L/tick
+       - Emergency overrides take priority
+    ═══════════════════════════════════════ */
+
+    const S = {
+      level: 35.0,
+      setpoint: 50.0,
+      auto: false,
+      filling: false,
+      emptying: false,
+
+      // instant alarm bits
+      alarmH: false,
+      alarmL: false,
+
+      // latch lamp bits — only cleared by reset
+      lampH: false,
+      lampL: false,
+
+      // reset momentary bit
+      resetOn: false,
+
+      // previous alarm states for edge detection
+      prevAlarmH: false,
+      prevAlarmL: false,
+
+      // emergency override flags
+      emergDrain: false,  // drain to 75 after hitting 95
+      emergFill: false,  // fill to 35 after hitting 15
+
+      tick: 0
+    };
+
+    // Thresholds
+    const T = {
+      HIGH_TRIP: 95,
+      LOW_TRIP: 15,
+      EMERG_DRAIN: 75,   // target after hitting HIGH_TRIP
+      EMERG_FILL: 35,   // target after hitting LOW_TRIP
+      AUTO_MAX: 90,   // auto cycle upper setpoint
+      AUTO_MIN: 20,   // auto cycle lower setpoint
+      FILL_RATE: 2.0, // L per 400ms
+      DRAIN_RATE: 1.5  // L per 400ms
+    };
+
+    function tick() {
+      S.tick++;
+
+      /* ── 1. Resolve flow direction ── */
+      if (S.emergDrain) {
+        // Emergency drain overrides everything
+        S.filling = false; S.emptying = true;
+        if (S.level <= T.EMERG_DRAIN) {
+          S.emergDrain = false; S.emptying = false;
+          log('SYSTEM', 'Emergency drain complete — stopped at ' + S.level.toFixed(1) + 'L', 's');
+        }
+      } else if (S.emergFill) {
+        // Emergency fill overrides everything
+        S.filling = true; S.emptying = false;
+        if (S.level >= T.EMERG_FILL) {
+          S.emergFill = false; S.filling = false;
+          log('SYSTEM', 'Emergency fill complete — stopped at ' + S.level.toFixed(1) + 'L', 's');
+        }
+      } else if (S.auto) {
+        // Normal auto cycle
+        if (!S.filling && !S.emptying) {
+          S.filling = S.level < T.AUTO_MAX; S.emptying = !S.filling;
+        }
+        if (S.filling && S.level >= T.AUTO_MAX) { S.filling = false; S.emptying = true; }
+        if (S.emptying && S.level <= T.AUTO_MIN) { S.emptying = false; S.filling = true; }
+      } else {
+        // Manual: seek setpoint
+        S.filling = S.level < S.setpoint - 0.25;
+        S.emptying = S.level > S.setpoint + 0.25;
+      }
+
+      /* ── 2. Move level ── */
+      if (S.filling) S.level = Math.min(100, S.level + T.FILL_RATE);
+      if (S.emptying) S.level = Math.max(0, S.level - T.DRAIN_RATE);
+
+      /* ── 3. Instant alarms — follow level, on/off automatically ── */
+      S.alarmH = S.level >= T.HIGH_TRIP;
+      S.alarmL = S.level <= T.LOW_TRIP;
+
+      /* ── 4. Rising edge detection → trigger emergency + set latch ── */
+      if (S.alarmH && !S.prevAlarmH) {
+        // High alarm just came ON
+        S.lampH = true;        // latch lamp ON
+        S.emergDrain = true;        // start emergency drain
+        S.filling = false;
+        log('ALARM', 'HIGH_TRIP at ' + S.level.toFixed(1) + 'L → Lamp_High latched → draining to ' + T.EMERG_DRAIN + 'L', 'a');
+      }
+      if (S.alarmL && !S.prevAlarmL) {
+        // Low alarm just came ON
+        S.lampL = true;         // latch lamp ON
+        S.emergFill = true;         // start emergency fill
+        S.emptying = false;
+        log('ALARM', 'LOW_TRIP at ' + S.level.toFixed(1) + 'L → Lamp_Low latched → filling to ' + T.EMERG_FILL + 'L', 'a');
+      }
+
+      /* ── 5. Reset button — clear latch lamps ONLY ── */
+      if (S.resetOn) {
+        if (S.lampH) { S.lampH = false; log('RESET', 'Lamp_High latch cleared', 'r'); }
+        if (S.lampL) { S.lampL = false; log('RESET', 'Lamp_Low latch cleared', 'r'); }
+        // Note: instant alarm dots stay ON if level is still in alarm range
+      }
+
+      /* ── 6. Save edges ── */
+      S.prevAlarmH = S.alarmH;
+      S.prevAlarmL = S.alarmL;
+
+      paintUI();
+    }
+
+    function paintUI() {
+      const lvl = S.level;
+
+      // Tank fill
+      document.getElementById('tankLiquid').style.height = lvl.toFixed(2) + '%';
+      document.getElementById('levelNum').innerText = lvl.toFixed(2);
+
+      // Flow row
+      const fr = document.getElementById('flowRow');
+      if (S.emergDrain) { fr.className = 'flow-row edrain'; fr.innerHTML = '<span class="flow-arrow">▼</span> EMERGENCY DRAIN'; }
+      else if (S.emergFill) { fr.className = 'flow-row efill'; fr.innerHTML = '<span class="flow-arrow">▲</span> EMERGENCY FILL'; }
+      else if (S.filling) { fr.className = 'flow-row filling'; fr.innerHTML = '<span class="flow-arrow">▲</span> FILLING'; }
+      else if (S.emptying) { fr.className = 'flow-row emptying'; fr.innerHTML = '<span class="flow-arrow">▼</span> EMPTYING'; }
+      else { fr.className = 'flow-row'; fr.innerText = '— IDLE'; }
+
+      // Status
+      let st = 'IDLE';
+      if (S.emergDrain) st = 'EMERGENCY DRAIN';
+      else if (S.emergFill) st = 'EMERGENCY FILL';
+      else if (S.filling) st = 'FILLING';
+      else if (S.emptying) st = 'EMPTYING';
+
+      // Registers
+      document.getElementById('rLevel').innerText = lvl.toFixed(2);
+      document.getElementById('rSP').innerText = S.setpoint.toFixed(1);
+      document.getElementById('rStatus').innerText = st;
+      document.getElementById('rMode').innerText = S.auto ? 'AUTOMATIC' : 'MANUAL INTERFACE';
+
+      const rAH = document.getElementById('rAH');
+      rAH.innerText = S.alarmH ? 'TRUE' : 'FALSE';
+      rAH.className = S.alarmH ? 'rv true-red' : 'rv';
+
+      const rAL = document.getElementById('rAL');
+      rAL.innerText = S.alarmL ? 'TRUE' : 'FALSE';
+      rAL.className = S.alarmL ? 'rv true-amber' : 'rv';
+
+      const rLH = document.getElementById('rLH');
+      rLH.innerText = S.lampH ? 'TRUE (LATCHED)' : 'FALSE';
+      rLH.className = S.lampH ? 'rv true-red' : 'rv';
+
+      const rLL = document.getElementById('rLL');
+      rLL.innerText = S.lampL ? 'TRUE (LATCHED)' : 'FALSE';
+      rLL.className = S.lampL ? 'rv true-amber' : 'rv';
+
+      document.getElementById('rPoll').innerText = '400ms · tick #' + S.tick;
+
+      // Instant alarm badges
+      document.getElementById('badgeHigh').className = S.alarmH ? 'badge on-red' : 'badge';
+      document.getElementById('badgeLow').className = S.alarmL ? 'badge on-amber' : 'badge';
+
+      // Instant dots
+      document.getElementById('dotHigh').className = S.alarmH ? 'adot on-red' : 'adot';
+      document.getElementById('dotLow').className = S.alarmL ? 'adot on-amber' : 'adot';
+
+      // Latch lamps
+      document.getElementById('lampHigh').className = S.lampH ? 'pilot red' : 'pilot';
+      document.getElementById('lampLow').className = S.lampL ? 'pilot amber' : 'pilot';
+
+      // Mode badges + manual lockout
+      document.getElementById('modeAuto').className = S.auto ? 'badge on-green' : 'badge';
+      document.getElementById('modeManual').className = S.auto ? 'badge' : 'badge on-green';
+      document.getElementById('manualGroup').classList.toggle('locked', S.auto);
+    }
+
+    /* Control API */
+    function setMode(auto) {
+      S.auto = auto === 1;
+      if (!S.auto) { S.filling = false; S.emptying = false; S.emergDrain = false; S.emergFill = false; }
+      log('TAG.mode', auto === 1 ? '1 [AUTO]' : '0 [MANUAL]', 'w');
+      paintUI();
+    }
+
+    function writeSetpoint() {
+      const val = parseFloat(document.getElementById('spInput').value);
+      if (isNaN(val) || val < 0 || val > 100) { alert('Value must be 0 – 100'); return; }
+      S.setpoint = val;
+      log('TAG.setpoint ("m_tank_ManualSetpoint")', val.toFixed(1) + ' L', 'w');
+    }
+
+    function resetBit(on) {
+      S.resetOn = on === 1;
+      if (on) log('TAG.reset ("DB_SystemData".Web_AlarmReset)', '1 [momentary HIGH]', 'w');
+    }
+
+    /* Log helper */
+    function log(tag, msg, type) {
+      const box = document.getElementById('writeLog');
+      const t = new Date().toLocaleTimeString('en', { hour12: false });
+      const d = document.createElement('div');
+      const cls = { w: 'log-w', r: 'log-r', a: 'log-a', s: 'log-s' }[type] || 'log-w';
+      d.className = 'log-entry ' + cls;
+      d.innerText = '[' + t + '] ' + tag + (msg ? ' → ' + msg : '');
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    /* Code tabs */
+    function showTab(id, btn) {
+      ['write', 'poll', 'awp'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = t === id ? 'block' : 'none';
+      });
+      document.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    /* Boot */
+    setInterval(tick, 400);
+    tick();
+  </script>
+</body>
+
+</html>
