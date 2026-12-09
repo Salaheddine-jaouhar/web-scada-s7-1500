@@ -8,9 +8,10 @@ Open the page in any browser. See live PLC data. Send commands back. That's it.
 
 ## Demo
 
-> 📹 *[Add your screen recording here — 20–30 seconds of the tank level updating live]*
+> 🌐 Live demo (runs in the browser, no PLC needed): https://salaheddine-jaouhar.github.io/web-scada-s7-1500/
 >
-> 🖥️ Tested on: Chrome, Firefox, Edge — desktop and mobile
+> 🧪 Test status: the PLC-connected version (`plc-interface.html`) was tested by my instructor in TIA Portal V16 with PLCSIM Advanced V3. Manual level control and the automatic safety mode both worked. The live demo (`index.html`) is a separate browser simulation and was not tested against a PLC.
+
 
 ---
 
@@ -214,11 +215,11 @@ For simulation with PLCSIM Advanced V3: the web server runs on `127.0.0.1` by de
 
 ## Project context
 
-Built as part of my Mechatronics studies at Uludağ University, Bursa, Türkiye.
+Built as part of my Mechatronics associate degree (ön lisans) at Bursa Uludağ University Vocational School, Bursa, Türkiye.
 
-The goal was to understand how industrial HMI systems actually communicate at the protocol level — not just configure an off-the-shelf SCADA package, but build one from scratch and debug it against real hardware constraints.
+The goal was to understand how industrial HMI systems actually communicate at the protocol level — not just configure an off-the-shelf SCADA package, but build one from scratch and debug it against the S7-1500 web server's real behaviour (simulated in PLCSIM Advanced V3) constraints.
 
-**Author:** Salaheddine Jaouahr
+**Author:** Salaheddine Jaouhar
 **Target hardware:** Siemens S7-1515-2 PN (Firmware V2.8), simulated via PLCsim Advanced V3
 **TIA Portal version:** V16
 **Date:** 2025–2026
