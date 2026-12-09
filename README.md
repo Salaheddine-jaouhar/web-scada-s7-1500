@@ -222,4 +222,4 @@ The goal was to understand how industrial HMI systems actually communicate at th
 **Author:** Salaheddine Jaouhar
 **Target hardware:** Siemens S7-1515-2 PN (Firmware V2.8), simulated via PLCsim Advanced V3
 **TIA Portal version:** V16
-**Date:** 2025–2026
+**Date:** 2025
